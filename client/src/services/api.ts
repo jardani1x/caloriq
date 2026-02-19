@@ -5,7 +5,7 @@ const api = axios.create({
   withCredentials: true,
 });
 
-// Request interceptor - add token
+// Add token to requests
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('accessToken');
   if (token) {
@@ -14,20 +14,9 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Response interceptor - handle 401 for token refresh
+// Handle 401 - try refresh
 let isRefreshing = false;
-let failedQueue: Array<{ resolve: (value: unknown) => void; reject: (reason?: unknown) => void }> = [];
-
-const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
+let refreshPromise: Promise<string | null> | null = null;
 
 api.interceptors.response.use(
   (response) => response,
@@ -36,33 +25,38 @@ api.interceptors.response.use(
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            return api(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
+        try {
+          await refreshPromise;
+          originalRequest.headers.Authorization = `Bearer ${localStorage.getItem('accessToken')}`;
+          return api(originalRequest);
+        } catch {
+          window.location.href = '/login';
+          return Promise.reject(error);
+        }
       }
 
       originalRequest._retry = true;
       isRefreshing = true;
 
-      try {
-        const response = await api.post('/auth/refresh');
-        const { accessToken } = response.data;
-        localStorage.setItem('accessToken', accessToken);
-        processQueue(null, accessToken);
-        originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+      refreshPromise = (async () => {
+        try {
+          const res = await axios.post('/api/auth/refresh', {}, { withCredentials: true });
+          const { accessToken } = res.data;
+          localStorage.setItem('accessToken', accessToken);
+          return accessToken;
+        } catch {
+          localStorage.removeItem('accessToken');
+          window.location.href = '/login';
+          return null;
+        } finally {
+          isRefreshing = false;
+        }
+      })();
+
+      const token = await refreshPromise;
+      if (token) {
+        originalRequest.headers.Authorization = `Bearer ${token}`;
         return api(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
-        localStorage.removeItem('accessToken');
-        window.location.href = '/login';
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
 

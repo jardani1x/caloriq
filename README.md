@@ -1,122 +1,74 @@
-# Caloriq - Calorie Tracker App
+# Caloriq - Calorie Tracker Web App
 
-A full-stack calorie tracking application with a React frontend and Express backend.
-
-## Features
-
-- 📊 **Dashboard** - View daily calorie summary and progress
-- 🍽️ **Food Logging** - Log meals and track calories
-- ⚖️ **Weight Tracking** - Track weight over time
-- ⚙️ **Profile Settings** - Manage your account
-- 🔑 **API Keys** - Configure LLM integration for AI-powered features
+A production-ready calorie tracking web app with React frontend and serverless backend.
 
 ## Tech Stack
 
-- **Frontend**: React 18, React Router, Zustand, Recharts, TailwindCSS
-- **Backend**: Express, JWT Auth, Prisma ORM
-- **Database**: SQLite (default)
+- **Frontend:** React 18 + TypeScript, Vite, TailwindCSS, Recharts
+- **Backend:** Vercel Serverless Functions (Node.js)
+- **Database:** PostgreSQL via Prisma ORM
+- **Auth:** JWT (access + refresh tokens)
 
-## Prerequisites
+## Features
 
-- Node.js 18+
-- npm or yarn
+- 📊 Dashboard with calorie & macro charts
+- 🍔 Food logging with search (database + AI)
+- ⚖️ Weight tracking
+- 🔑 LLM-powered food search (Gemini, OpenAI, Claude)
+- 📱 Responsive design
 
-## Getting Started
-
-### 1. Clone and Install
+## Quick Start (Local Dev)
 
 ```bash
-# Install client dependencies
+# Install dependencies
+npm install
 cd client && npm install
-
-# Install server dependencies
 cd ../server && npm install
+
+# Setup database (PostgreSQL required)
+# Create .env in server/:
+# DATABASE_URL="postgresql://user:pass@localhost:5432/caloriq"
+
+cd server && npx prisma db push && npx tsx prisma/seed.ts
+cd ../client && npm run dev
 ```
 
-### 2. Configure Environment
+## Deploy to Vercel (Recommended)
 
-```bash
-# Copy the example environment file
-cp .env.example .env
-```
+1. **Create a PostgreSQL database:**
+   - Use [Neon](https://neon.tech) (free) or [Supabase](https://supabase.com)
 
-Edit `.env` and set your values:
+2. **Deploy:**
+   ```bash
+   npm install -g vercel
+   vercel
+   ```
 
-```
-# Server
-PORT=3001
-DATABASE_URL="file:./dev.db"
-JWT_SECRET=your-super-secret-jwt-key-change-in-production
+3. **Set environment variables in Vercel dashboard:**
+   - `DATABASE_URL` - Your PostgreSQL connection string
+   - `JWT_SECRET` - A secure random string
+   - `REFRESH_SECRET` - Another secure random string
 
-# Client (optional - for LLM features)
-VITE_LLM_API_KEY=your-api-key
-```
-
-### 3. Setup Database
-
-```bash
-cd server
-
-# Push database schema
-npm run db:push
-
-# (Optional) Seed with sample data
-npm run db:seed
-```
-
-### 4. Run the App
-
-**Terminal 1 - Backend:**
-```bash
-cd server
-npm run dev
-```
-
-**Terminal 2 - Frontend:**
-```bash
-cd client
-npm run dev
-```
-
-### 5. Access the App
-
-Open http://localhost:5173 in your browser.
+4. **Run migrations:**
+   ```bash
+   npx prisma migrate deploy
+   # Or manually push: npx prisma db push
+   ```
 
 ## Project Structure
 
 ```
-caloriq/
-├── client/                 # React frontend
-│   ├── src/
-│   │   ├── components/     # Reusable UI components
-│   │   ├── pages/          # Page components
-│   │   ├── hooks/          # Custom React hooks
-│   │   ├── store/          # Zustand state management
-│   │   ├── services/       # API client
-│   │   └── types/          # TypeScript types
-│   └── vite.config.ts      # Vite configuration
-│
-└── server/                 # Express backend
-    ├── src/
-    │   ├── routes/         # API route handlers
-    │   ├── middleware/     # Express middleware
-    │   └── index.ts        # Server entry point
-    └── prisma/
-        └── schema.prisma   # Database schema
+/client          - React frontend
+  /src
+    /components - UI components
+    /pages     - Page components
+    /services  - API & LLM services
+    /store     - Zustand state
+    /types     - TypeScript types
+/api             - Vercel API routes
+/server          - Local Express server (optional)
+/prisma          - Database schema & seeds
 ```
-
-## API Routes
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/register` | Register new user |
-| POST | `/api/auth/login` | Login user |
-| POST | `/api/auth/logout` | Logout user |
-| GET | `/api/dashboard` | Get dashboard data |
-| GET | `/api/food` | Get food entries |
-| POST | `/api/food` | Create food entry |
-| GET | `/api/weight` | Get weight entries |
-| POST | `/api/weight` | Create weight entry |
 
 ## License
 

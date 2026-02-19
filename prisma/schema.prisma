@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  logs         FoodLog[]
+  weightLogs   WeightLog[]
+  settings     UserSettings?
+}
+
+model Food {
+  id       String     @id @default(uuid())
+  name     String
+  brand    String?
+  calories Float
+  protein  Float
+  carbs    Float
+  fat      Float
+  fiber    Float?
+  source   String     @default("database")
+  logs     FoodLog[]
+}
+
+model FoodLog {
+  id       String   @id @default(uuid())
+  userId   String
+  foodId   String
+  date     DateTime @default(now())
+  grams    Float
+  user     User     @relation(fields: [userId], references: [id])
+  food     Food     @relation(fields: [foodId], references: [id])
+}
+
+model WeightLog {
+  id       String   @id @default(uuid())
+  userId   String
+  date     DateTime @default(now())
+  weight   Float
+  user     User     @relation(fields: [userId], references: [id])
+}
+
+model UserSettings {
+  id          String @id @default(uuid())
+  userId      String @unique
+  weightUnit  String @default("kg")
+  calorieGoal Int    @default(2000)
+  proteinGoal Int    @default(150)
+  carbGoal    Int    @default(200)
+  fatGoal     Int    @default(65)
+  user        User   @relation(fields: [userId], references: [id])
+}
